@@ -1,0 +1,19 @@
+-- check.sh has AnTT evaluate this. src/scoring.test.ts reads the result.
+-- Every answer without a hard stop, in this order: ratings, then test, then load. The baseline is 10.0.
+
+from Prim.Native.Nat use ℕ
+from readiness.Spec use call
+from std.Bool use false, true
+from std.List use List, [], ◌++◌, ◌∷◌, map
+
+each {ℓ} : {A : Type ℓ} → List A → (A → List ℕ) → List ℕ
+each [] f = []
+each (x ∷ xs) f = f x ++ each xs f
+
+table : List ℕ
+table =
+  let ratings : List ℕ = [ 1, 2, 3, 4, 5 ] in
+  each ratings (λ a. each ratings (λ b. each ratings (λ c. each ratings (λ d. each ratings (λ e.
+    each [ false, true ] (λ loaded.
+      call false a b c d e false 0 0 loaded ∷
+      map (λ test. call false a b c d e true test 200 loaded) [ 200, 93, 92, 85, 84 ]))))))

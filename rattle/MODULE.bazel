@@ -1,0 +1,7 @@
+"""The scoring rules, as a Rattle crate. See README.md."""
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../../rattle/rattle",  # A checkout of github.com/anthropics/rattle, beside this project.
+)

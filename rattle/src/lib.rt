@@ -1,0 +1,64 @@
+//! Should I climb today? 0 is green, 1 is yellow, 2 is red.
+
+#![targets("x86_64-linux")]
+#![total]
+
+fn worse(a: u8, b: u8) -> u8
+    ensures { result ≡ specs.worse a b }
+{
+    if a <= b { b } else { a }
+}
+
+fn band(score: u8) -> u8
+    ensures { result ≡ specs.band score }
+{
+    if score < 7 { 0 } else if score < 14 { 1 } else { 2 }
+}
+
+fn finger_cap(rating: u8) -> u8
+    ensures { result ≡ specs.finger_cap rating }
+{
+    if rating >= 5 { 2 } else if rating >= 4 { 1 } else { 0 }
+}
+
+fn skin_cap(rating: u8) -> u8
+    ensures { result ≡ specs.skin_cap rating }
+{
+    if rating >= 5 { 1 } else { 0 }
+}
+
+/// Each rating runs from 1 (fresh) to 5 (bad).
+pub fn answers(soreness: u8, stiffness: u8, skin: u8, sleep: u8, fatigue: u8) -> u8
+    requires { (1 ≤ soreness) × (soreness ≤ 5) × (1 ≤ stiffness) × (stiffness ≤ 5) × (1 ≤ skin) × (skin ≤ 5) }
+    requires { (1 ≤ sleep) × (sleep ≤ 5) × (1 ≤ fatigue) × (fatigue ≤ 5) }
+    ensures { result ≡ specs.answers soreness stiffness skin sleep fatigue }
+{
+    let score = (soreness - 1) * 2 + (stiffness - 1) * 2 + (skin - 1) + (sleep - 1) + (fatigue - 1);
+    worse(band(score), worse(finger_cap(soreness), worse(finger_cap(stiffness), skin_cap(skin))))
+}
+
+/// `test` is in tenths of a unit, and `baseline` is twice the median in tenths. Both have to fit the products below.
+pub fn finger_test(test: u32, baseline: u32, level: u8) -> u8
+    requires { (test ≤ 1000000) × (baseline ≤ 2000000) }
+    ensures { result ≡ specs.finger_test test baseline level }
+{
+    if 200 * test < 85 * baseline {
+        2
+    } else if 200 * test < 93 * baseline {
+        if level >= 1 { 2 } else { 1 }
+    } else {
+        level
+    }
+}
+
+/// The whole rule, given the level from `answers`. `tested` is false without a test or with fewer than 5 earlier ones.
+pub fn call(stop: bool, level: u8, tested: bool, test: u32, baseline: u32, loaded: bool) -> u8
+    requires { (test ≤ 1000000) × (baseline ≤ 2000000) }
+    ensures { result ≡ specs.call_from stop level tested test baseline loaded }
+{
+    if stop {
+        return 2;
+    }
+    let level = if tested { finger_test(test, baseline, level) } else { level };
+    worse(level, if loaded { 1 } else { 0 })
+}

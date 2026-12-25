@@ -1,0 +1,127 @@
+-- The scoring rules, and what is proved of them. src/scoring.ts implements the same rules for the app.
+-- A call is a number: 0 is green, 1 is yellow, 2 is red.
+
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from native.Bool use leb, ltb
+from std.Bool use Bool, cond, false, true
+from std.Path use refl, ◌≡◌
+
+abbrev pub worse : ℕ → ℕ → ℕ
+worse a b = cond (leb a b) b a
+
+-- Each rating runs from 1 (fresh) to 5 (bad). Fingers count double.
+abbrev pub score : (soreness stiffness skin sleep fatigue : ℕ) → ℕ
+score soreness stiffness skin sleep fatigue =
+  (soreness - 1) * 2 + (stiffness - 1) * 2 + (skin - 1) + (sleep - 1) + (fatigue - 1)
+
+abbrev pub band : ℕ → ℕ
+band s = cond (ltb s 7) 0 (cond (ltb s 14) 1 2)
+
+-- Soreness or stiffness: 5 is red, 4 is yellow at best.
+abbrev pub finger_cap : ℕ → ℕ
+finger_cap r = cond (leb 5 r) 2 (cond (leb 4 r) 1 0)
+
+abbrev pub skin_cap : ℕ → ℕ
+skin_cap r = cond (leb 5 r) 1 0
+
+abbrev pub answers : (soreness stiffness skin sleep fatigue : ℕ) → ℕ
+answers soreness stiffness skin sleep fatigue =
+  worse (band (score soreness stiffness skin sleep fatigue))
+    (worse (finger_cap soreness) (worse (finger_cap stiffness) (skin_cap skin)))
+
+-- `test` is in tenths of a unit. `baseline` is twice the median of the last tests, in tenths, so both are whole.
+abbrev pub finger_test : (test baseline level : ℕ) → ℕ
+finger_test test baseline level =
+  cond (ltb (200 * test) (85 * baseline)) 2
+    (cond (ltb (200 * test) (93 * baseline)) (cond (leb 1 level) 2 1) level)
+
+abbrev pub load_cap : Bool → ℕ
+load_cap loaded = cond loaded 1 0
+
+-- `tested` is false if there is no test today, or there are fewer than 5 earlier ones.
+abbrev pub call_from : (stop : Bool) (level : ℕ) (tested : Bool) (test baseline : ℕ) (loaded : Bool) → ℕ
+call_from stop level tested test baseline loaded =
+  cond stop 2 (worse (cond tested (finger_test test baseline level) level) (load_cap loaded))
+
+abbrev pub call : (stop : Bool) (soreness stiffness skin sleep fatigue : ℕ)
+  (tested : Bool) (test baseline : ℕ) (loaded : Bool) → ℕ
+call stop soreness stiffness skin sleep fatigue =
+  call_from stop (answers soreness stiffness skin sleep fatigue)
+
+-- What is proved.
+
+-- A hard stop is red, whatever the other answers are.
+pub hard_stop_is_red : (soreness stiffness skin sleep fatigue : ℕ) (tested : Bool) (test baseline : ℕ)
+  (loaded : Bool) → call true soreness stiffness skin sleep fatigue tested test baseline loaded ≡ 2
+hard_stop_is_red _ _ _ _ _ _ _ _ _ = refl
+
+pub worse-mono : (a a' b b' : ℕ) → a ≤ a' → b ≤ b' → worse a b ≤ worse a' b'
+worse-mono a a' b b' p q = grind_qf
+
+pub band-mono : (s s' : ℕ) → s ≤ s' → band s ≤ band s'
+band-mono s s' p = grind_qf
+
+pub finger_cap-mono : (r r' : ℕ) → r ≤ r' → finger_cap r ≤ finger_cap r'
+finger_cap-mono r r' p = grind_qf
+
+pub skin_cap-mono : (r r' : ℕ) → r ≤ r' → skin_cap r ≤ skin_cap r'
+skin_cap-mono r r' p = grind_qf
+
+pub score-mono : (a a' b b' c c' d d' e e' : ℕ) → a ≤ a' → b ≤ b' → c ≤ c' → d ≤ d' → e ≤ e' →
+  score a b c d e ≤ score a' b' c' d' e'
+score-mono a a' b b' c c' d d' e e' p q r s t = omega
+
+pub answers-mono : (a a' b b' c c' d d' e e' : ℕ) → a ≤ a' → b ≤ b' → c ≤ c' → d ≤ d' → e ≤ e' →
+  answers a b c d e ≤ answers a' b' c' d' e'
+answers-mono a a' b b' c c' d d' e e' p q r s t =
+  worse-mono _ _ _ _ (band-mono _ _ (score-mono a a' b b' c c' d d' e e' p q r s t))
+    (worse-mono _ _ _ _ (finger_cap-mono a a' p)
+      (worse-mono _ _ _ _ (finger_cap-mono b b' q) (skin_cap-mono c c' r)))
+
+pub band-top : (s : ℕ) → band s ≤ 2
+band-top s = grind_qf
+
+pub answers-top : (a b c d e : ℕ) → answers a b c d e ≤ 2
+answers-top a b c d e = grind_qf (band-top (score a b c d e))
+
+-- A worse level, and a lower test against the same baseline, never give a better call.
+pub finger_test-mono : (test test' baseline level level' : ℕ) → test' ≤ test → level ≤ level' → level' ≤ 2 →
+  finger_test test baseline level ≤ finger_test test' baseline level'
+finger_test-mono test test' baseline level level' p q top = grind_qf
+
+-- A test never upgrades the call.
+pub finger_test-only_worse : (test baseline level : ℕ) → level ≤ 2 → level ≤ finger_test test baseline level
+finger_test-only_worse test baseline level top = grind_qf
+
+-- More strain never gives a greener call: raise any ratings, lower the test, and the call stays or gets worse.
+pub more_strain_is_never_greener : (stop : Bool) (a a' b b' c c' d d' e e' : ℕ) (tested : Bool)
+  (test test' baseline : ℕ) (loaded : Bool) →
+  a ≤ a' → b ≤ b' → c ≤ c' → d ≤ d' → e ≤ e' → test' ≤ test →
+  call stop a b c d e tested test baseline loaded ≤ call stop a' b' c' d' e' tested test' baseline loaded
+more_strain_is_never_greener true a a' b b' c c' d d' e e' tested test test' baseline loaded p q r s t u = omega
+more_strain_is_never_greener false a a' b b' c c' d d' e e' false test test' baseline loaded p q r s t u =
+  worse-mono _ _ _ _ (answers-mono a a' b b' c c' d d' e e' p q r s t) omega
+more_strain_is_never_greener false a a' b b' c c' d d' e e' true test test' baseline loaded p q r s t u =
+  worse-mono _ _ _ _
+    (finger_test-mono test test' baseline _ _ u (answers-mono a a' b b' c c' d d' e e' p q r s t)
+      (answers-top a' b' c' d' e'))
+    omega
+
+-- Taking the finger test never gives a better call than skipping it, however good the number is.
+pub a_test_never_upgrades : (stop : Bool) (a b c d e test baseline : ℕ) (loaded : Bool) →
+  call stop a b c d e false test baseline loaded ≤ call stop a b c d e true test baseline loaded
+a_test_never_upgrades true a b c d e test baseline loaded = omega
+a_test_never_upgrades false a b c d e test baseline loaded =
+  worse-mono _ _ _ _ (finger_test-only_worse test baseline _ (answers-top a b c d e)) omega
+
+-- After two hard days the call is never green.
+pub two_hard_days_are_never_green : (stop : Bool) (level : ℕ) (tested : Bool) (test baseline : ℕ) →
+  1 ≤ call_from stop level tested test baseline true
+two_hard_days_are_never_green true level tested test baseline = omega
+two_hard_days_are_never_green false level tested test baseline = grind_qf
+
+-- Two hard days never improve a call.
+pub load_is_never_greener : (stop : Bool) (level : ℕ) (tested : Bool) (test baseline : ℕ) →
+  call_from stop level tested test baseline false ≤ call_from stop level tested test baseline true
+load_is_never_greener true level tested test baseline = omega
+load_is_never_greener false level tested test baseline = grind_qf
