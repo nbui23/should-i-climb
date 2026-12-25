@@ -16,7 +16,7 @@ npm run typecheck
 npm run phone      # a Release build on a connected iPhone, which works without the Mac
 ```
 
-`npm run phone` needs Xcode, signed in to your Apple account. A free account's build stops opening after 7 days. The app reminds you on day 6. Run `npm run phone` again and install over the old app. Do not delete the app first, because that deletes your history. Export a backup before the first rebuild. "Import backup" in Settings adds the days that the phone does not have, and never changes a day that it has.
+`npm run phone` needs Xcode, signed in to your Apple account. A free account's build stops opening after 7 days. The app reminds you on day 6. Run `npm run phone` again and install over the old app. It works over Wi-Fi if the iPhone is unlocked and on the same network as the Mac. Each run asks Apple for a new 7-day signing profile. Do not delete the app first, because that deletes your history. Export a backup before the first rebuild. "Import backup" in Settings adds the days that the phone does not have, and never changes a day that it has.
 
 ## Are the calls right?
 

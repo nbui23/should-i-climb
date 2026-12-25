@@ -1,7 +1,8 @@
-import Constants from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
 import * as Notifications from 'expo-notifications';
 import Storage from 'expo-sqlite/kv-store';
 import type { TestKind } from './db.ts';
+import { profileExpiry } from './expiry.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -27,8 +28,10 @@ export const settings = {
   },
 };
 
-/** When a free-account build stops opening, or null in development, where nothing expires. */
-export const expiresAt: number | null = __DEV__ ? null : Constants.expoConfig?.extra?.buildTime + 7 * DAY_MS;
+// Xcode can reuse an older profile, so the build date does not tell when the build expires.
+const profile = new File(Paths.bundle, 'embedded.mobileprovision');
+/** When this build stops opening, or null in Expo Go and the simulator, which have no profile. */
+export const expiresAt = profile.exists ? profileExpiry(profile.bytesSync()) : null;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({

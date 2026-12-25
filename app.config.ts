@@ -30,7 +30,6 @@ const config: ExpoConfig = {
     'expo-notifications',
     '@react-native-community/datetimepicker',
   ],
-  extra: { buildTime: Date.now() },
 };
 
 export default config;

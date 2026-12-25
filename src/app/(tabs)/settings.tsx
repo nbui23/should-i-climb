@@ -88,7 +88,7 @@ export default function Settings() {
           <Button title="Import backup" quiet onPress={restoreBackup} />
         </View>
         <Text style={styles.dim}>
-          {daysLeft === null ? 'Development build, no expiry.' : `This build expires in ${daysLeft} days.`}
+          {daysLeft === null ? 'This build does not expire.' : `This build expires in ${daysLeft} days.`}
         </Text>
       </ScrollView>
     </SafeAreaView>
