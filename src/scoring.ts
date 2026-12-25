@@ -43,7 +43,10 @@ const tenths = (value: number) => Math.round(value * 10);
 export function judge(answers: Answers, context: Context): Verdict {
   const score = scoreOf(answers);
   let level = 0;
-  let reason = `score ${score} of 28`;
+  // Each reason reads on from "Red: ".
+  const total = `your strain score is ${score} out of 28, where lower is better`;
+  const rated = (item: Rating) => `you rated ${item} ${answers[item]} out of 5, where 5 is the worst`;
+  let reason = total;
   // Only a strictly worse level replaces the reason, so the first rule to reach the final call is shown.
   const atLeast = (floor: number, why: string) => {
     if (floor > level) {
@@ -52,26 +55,26 @@ export function judge(answers: Answers, context: Context): Verdict {
     }
   };
 
-  if (answers.sharpPain) atLeast(2, 'sharp or local pain');
-  if (answers.redFlag) atLeast(2, 'pop, swelling or bruising');
+  if (answers.sharpPain) atLeast(2, 'you have sharp or local pain');
+  if (answers.redFlag) atLeast(2, 'you had a pop, swelling or bruising');
 
-  if (answers.soreness >= 5) atLeast(2, 'soreness 5');
-  if (answers.stiffness >= 5) atLeast(2, 'stiffness 5');
-  if (score >= 14) atLeast(2, `score ${score} of 28`);
-  if (answers.soreness >= 4) atLeast(1, `soreness ${answers.soreness}`);
-  if (answers.stiffness >= 4) atLeast(1, `stiffness ${answers.stiffness}`);
-  if (answers.skin >= 5) atLeast(1, 'skin 5');
-  if (score >= 7) atLeast(1, `score ${score} of 28`);
+  if (answers.soreness >= 5) atLeast(2, rated('soreness'));
+  if (answers.stiffness >= 5) atLeast(2, rated('stiffness'));
+  if (score >= 14) atLeast(2, total);
+  if (answers.soreness >= 4) atLeast(1, rated('soreness'));
+  if (answers.stiffness >= 4) atLeast(1, rated('stiffness'));
+  if (answers.skin >= 5) atLeast(1, rated('skin'));
+  if (score >= 7) atLeast(1, total);
 
   const baseline = doubledBaseline(context.previousTests);
   if (context.test !== null && baseline !== null) {
     const test = 200 * tenths(context.test); // 200, since the baseline is doubled and the bands are in percent
-    const below = `test ${Math.round(100 - test / baseline)}% below baseline`;
+    const below = `your finger test is ${Math.round(100 - test / baseline)}% below your usual`;
     if (test < 85 * baseline) atLeast(2, below);
-    else if (test < 93 * baseline) atLeast(Math.min(2, level + 1), level === 0 ? below : `${below}, on top of ${reason}`);
+    else if (test < 93 * baseline) atLeast(Math.min(2, level + 1), level === 0 ? below : `${below}, and ${reason}`);
   }
 
-  if (context.twoHardDays) atLeast(1, 'hard sessions on the last two days');
+  if (context.twoHardDays) atLeast(1, 'you climbed hard on the last two days');
 
   return { call: CALLS[level], score, reason };
 }

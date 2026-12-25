@@ -14,48 +14,48 @@ const run = (answers: Partial<Answers> = {}, context: Partial<Context> = {}) => 
 };
 
 test('hard stops are red', () => {
-  assert.equal(run({ sharpPain: true }), 'red: sharp or local pain');
-  assert.equal(run({ redFlag: true }), 'red: pop, swelling or bruising');
+  assert.equal(run({ sharpPain: true }), 'red: you have sharp or local pain');
+  assert.equal(run({ redFlag: true }), 'red: you had a pop, swelling or bruising');
 });
 
 test('score bands', () => {
-  assert.equal(run(), 'green: score 0 of 28');
-  assert.equal(run({ sleep: 4, fatigue: 4 }), 'green: score 6 of 28');
-  assert.equal(run({ sleep: 5, fatigue: 4 }), 'yellow: score 7 of 28');
-  assert.equal(run({ soreness: 2, sleep: 5, fatigue: 5, skin: 4 }), 'yellow: score 13 of 28');
-  assert.equal(run({ soreness: 3, sleep: 5, fatigue: 5, skin: 3 }), 'red: score 14 of 28');
+  assert.equal(run(), 'green: your strain score is 0 out of 28, where lower is better');
+  assert.equal(run({ sleep: 4, fatigue: 4 }), 'green: your strain score is 6 out of 28, where lower is better');
+  assert.equal(run({ sleep: 5, fatigue: 4 }), 'yellow: your strain score is 7 out of 28, where lower is better');
+  assert.equal(run({ soreness: 2, sleep: 5, fatigue: 5, skin: 4 }), 'yellow: your strain score is 13 out of 28, where lower is better');
+  assert.equal(run({ soreness: 3, sleep: 5, fatigue: 5, skin: 3 }), 'red: your strain score is 14 out of 28, where lower is better');
 });
 
 test('caps for a single bad item', () => {
-  assert.equal(run({ soreness: 5 }), 'red: soreness 5');
-  assert.equal(run({ stiffness: 5 }), 'red: stiffness 5');
-  assert.equal(run({ soreness: 4 }), 'yellow: soreness 4');
-  assert.equal(run({ stiffness: 4 }), 'yellow: stiffness 4');
-  assert.equal(run({ skin: 5 }), 'yellow: skin 5');
-  assert.equal(run({ skin: 4 }), 'green: score 3 of 28');
+  assert.equal(run({ soreness: 5 }), 'red: you rated soreness 5 out of 5, where 5 is the worst');
+  assert.equal(run({ stiffness: 5 }), 'red: you rated stiffness 5 out of 5, where 5 is the worst');
+  assert.equal(run({ soreness: 4 }), 'yellow: you rated soreness 4 out of 5, where 5 is the worst');
+  assert.equal(run({ stiffness: 4 }), 'yellow: you rated stiffness 4 out of 5, where 5 is the worst');
+  assert.equal(run({ skin: 5 }), 'yellow: you rated skin 5 out of 5, where 5 is the worst');
+  assert.equal(run({ skin: 4 }), 'green: your strain score is 3 out of 28, where lower is better');
 });
 
 test('finger test bands, with both edges', () => {
   const at = (value: number, answers = {}) => run(answers, { test: value, previousTests: TENS });
-  assert.equal(at(9.3), 'green: score 0 of 28');
-  assert.equal(at(9.2), 'yellow: test 8% below baseline');
-  assert.equal(at(8.5), 'yellow: test 15% below baseline');
-  assert.equal(at(8.4), 'red: test 16% below baseline');
-  assert.equal(at(9, { stiffness: 4 }), 'red: test 10% below baseline, on top of stiffness 4');
-  assert.equal(at(20, { stiffness: 4 }), 'yellow: stiffness 4');
+  assert.equal(at(9.3), 'green: your strain score is 0 out of 28, where lower is better');
+  assert.equal(at(9.2), 'yellow: your finger test is 8% below your usual');
+  assert.equal(at(8.5), 'yellow: your finger test is 15% below your usual');
+  assert.equal(at(8.4), 'red: your finger test is 16% below your usual');
+  assert.equal(at(9, { stiffness: 4 }), 'red: your finger test is 10% below your usual, and you rated stiffness 4 out of 5, where 5 is the worst');
+  assert.equal(at(20, { stiffness: 4 }), 'yellow: you rated stiffness 4 out of 5, where 5 is the worst');
 });
 
 test('the baseline is the median of the last 10 tests, from 5 tests on', () => {
-  assert.equal(run({}, { test: 1, previousTests: [10, 10, 10, 10] }), 'green: score 0 of 28');
+  assert.equal(run({}, { test: 1, previousTests: [10, 10, 10, 10] }), 'green: your strain score is 0 out of 28, where lower is better');
   // Newest first: the median of the first ten is 15, and the 99s are too old to count.
   const previousTests = [10, 20, 10, 20, 10, 20, 10, 20, 10, 20, 99, 99, 99];
-  assert.equal(run({}, { test: 14, previousTests }), 'green: score 0 of 28');
-  assert.equal(run({}, { test: 13.9, previousTests }), 'yellow: test 7% below baseline');
+  assert.equal(run({}, { test: 14, previousTests }), 'green: your strain score is 0 out of 28, where lower is better');
+  assert.equal(run({}, { test: 13.9, previousTests }), 'yellow: your finger test is 7% below your usual');
 });
 
 test('two hard days cap the call at yellow', () => {
-  assert.equal(run({}, { twoHardDays: true }), 'yellow: hard sessions on the last two days');
-  assert.equal(run({ soreness: 5 }, { twoHardDays: true }), 'red: soreness 5');
+  assert.equal(run({}, { twoHardDays: true }), 'yellow: you climbed hard on the last two days');
+  assert.equal(run({ soreness: 5 }, { twoHardDays: true }), 'red: you rated soreness 5 out of 5, where 5 is the worst');
 });
 
 test('every answer gives the same call as the proved rules', () => {

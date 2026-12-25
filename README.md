@@ -2,6 +2,10 @@
 
 A 30-second morning check-in for your fingers. It ends in one call: green, yellow or red, with the rule that decided it. All data stays on the phone.
 
+<img src="docs/verdict.png" width="260" alt="A yellow screen that says Climb easy, because stiffness was rated 4 out of 5"> <img src="docs/history.png" width="260" alt="The history screen: 30 colored squares, and a table of how often fingers were sore the next morning">
+
+The history in the picture is made-up data.
+
 ## Run it
 
 ```sh
@@ -12,7 +16,11 @@ npm run typecheck
 npm run phone      # a Release build on a connected iPhone, which works without the Mac
 ```
 
-`npm run phone` needs Xcode, signed in to your Apple account. A free account's build stops opening after 7 days. The app reminds you on day 6. Run `npm run phone` again and install over the old app. Do not delete the app first, because that deletes your history. Export a backup before the first rebuild.
+`npm run phone` needs Xcode, signed in to your Apple account. A free account's build stops opening after 7 days. The app reminds you on day 6. Run `npm run phone` again and install over the old app. Do not delete the app first, because that deletes your history. Export a backup before the first rebuild. "Import backup" in Settings adds the days that the phone does not have, and never changes a day that it has.
+
+## Are the calls right?
+
+The proofs show that the rules are consistent, not that the limits fit your fingers. After 30 days with a logged session and a check-in the next morning, History shows how often each call ended in sore fingers. If hard sessions on green days often end sore, make the green limit stricter.
 
 ## Where things are
 

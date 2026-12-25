@@ -60,7 +60,7 @@ export default function CheckIn() {
             />
           </View>
         ))}
-        <Text style={styles.dim}>1 is fresh, 5 is bad</Text>
+        <Text style={styles.dim}>1 is the best and 5 is the worst, so a bad night of sleep is a 5.</Text>
         {RATINGS.map((key) => (
           <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text style={[styles.body, { flex: 1, lineHeight: 20 }]}>{QUESTIONS[key]}</Text>

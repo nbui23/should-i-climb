@@ -5,7 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Alert, Linking, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { dayKey, listCheckins, type TestKind } from '../../db.ts';
+import { dayKey, importBackup, listCheckins, type TestKind } from '../../db.ts';
 import { expiresAt, settings, syncReminders } from '../../reminders.ts';
 import { Button, Choice, styles } from '../../ui.tsx';
 
@@ -36,6 +36,17 @@ export default function Settings() {
       setLastExport(settings.lastExport);
     } catch (error) {
       Alert.alert('The export failed', String(error));
+    }
+  };
+
+  const restoreBackup = async () => {
+    try {
+      const picked = await File.pickFileAsync({ mimeTypes: 'application/json' });
+      if (picked.canceled) return;
+      const added = await importBackup(db, await picked.result.text());
+      Alert.alert(`Added ${added} ${added === 1 ? 'day' : 'days'}`, 'Days that were already on this phone did not change.');
+    } catch (error) {
+      Alert.alert('The import failed', error instanceof Error ? error.message : String(error));
     }
   };
 
@@ -74,6 +85,7 @@ export default function Settings() {
             this phone, and deleting the app deletes it.
           </Text>
           <Button title="Export backup" quiet onPress={exportBackup} />
+          <Button title="Import backup" quiet onPress={restoreBackup} />
         </View>
         <Text style={styles.dim}>
           {daysLeft === null ? 'Development build, no expiry.' : `This build expires in ${daysLeft} days.`}

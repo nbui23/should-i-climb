@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { judge, MAX_TESTS, SCORING_VERSION, type Answers, type Call, type Verdict } from './scoring.ts';
+import { CALLS, judge, MAX_TESTS, RATINGS, SCORING_VERSION, type Answers, type Call, type Verdict } from './scoring.ts';
 
 export type TestKind = 'hang_s' | 'tindeq_kg';
 export const UNIT: Record<TestKind, string> = { hang_s: 's', tindeq_kg: 'kg' };
@@ -115,3 +115,56 @@ export async function saveCheckin(
 
 export const logSession = (db: SQLiteDatabase, day: string, intensity: Intensity | null, note: string) =>
   db.runAsync('UPDATE checkins SET did_intensity = ?, note = ? WHERE day = ?', intensity, note.trim() || null, day);
+
+const COLUMNS = [
+  'day', 'created_at', 'sharp_pain', 'red_flag', ...RATINGS, 'test_kind', 'test_value', 'score', 'verdict', 'reason',
+  'scoring_version', 'did_intensity', 'note',
+] as const;
+
+function isCheckin(row: any): row is Checkin {
+  const whole = (value: unknown, min: number, max = Number.MAX_SAFE_INTEGER) =>
+    Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+  return (
+    typeof row?.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(row.day) && dayKey(0, parseDay(row.day)) === row.day &&
+    whole(row.created_at, 0) && whole(row.sharp_pain, 0, 1) && whole(row.red_flag, 0, 1) &&
+    RATINGS.every((item) => whole(row[item], 1, 5)) &&
+    (row.test_kind === null
+      ? row.test_value === null
+      : Object.hasOwn(UNIT, row.test_kind) && Number.isFinite(row.test_value) && row.test_value > 0) &&
+    whole(row.score, 0, 28) && CALLS.includes(row.verdict) && typeof row.reason === 'string' &&
+    whole(row.scoring_version, 1) && (row.did_intensity === null || INTENSITIES.includes(row.did_intensity)) &&
+    (row.note === null || typeof row.note === 'string')
+  );
+}
+
+/** Adds the days of an exported backup that this phone does not have. Returns how many. Any bad row refuses the whole file. */
+export async function importBackup(db: SQLiteDatabase, json: string): Promise<number> {
+  let rows: unknown;
+  try {
+    rows = JSON.parse(json);
+  } catch {}
+  if (!Array.isArray(rows)) throw new Error('This file is not a Should I Climb backup.');
+  const bad = rows.findIndex((row) => !isCheckin(row));
+  if (bad >= 0) throw new Error(`Check-in ${bad + 1} in this file is not valid. Nothing was imported.`);
+  // One statement, so that it adds everything or nothing.
+  const result = await db.runAsync(
+    `INSERT INTO checkins (${COLUMNS.join(', ')})
+     SELECT ${COLUMNS.map((column) => `json_extract(value, '$.${column}')`).join(', ')} FROM json_each(?)
+     WHERE true ON CONFLICT (day) DO NOTHING`,
+    JSON.stringify(rows),
+  );
+  return result.changes;
+}
+
+export type Outcome = { verdict: Call; hard: 0 | 1; days: number; sore: number };
+
+/** How the fingers felt the morning after, for each call and kind of session. Uses calls from the current rules only. */
+export const listOutcomes = (db: SQLiteDatabase) =>
+  db.getAllAsync<Outcome>(
+    `SELECT today.verdict, today.did_intensity = 'hard' AS hard, COUNT(*) AS days,
+       SUM(next.soreness >= 4 OR next.stiffness >= 4 OR next.sharp_pain OR next.red_flag) AS sore
+     FROM checkins today JOIN checkins next ON next.day = date(today.day, '+1 day')
+     WHERE today.did_intensity IS NOT NULL AND today.scoring_version = ?
+     GROUP BY 1, 2`,
+    SCORING_VERSION,
+  );

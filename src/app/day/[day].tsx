@@ -13,7 +13,7 @@ export default function Day() {
     ['Sharp or local pain', checkin.sharp_pain ? 'Yes' : 'No'],
     ['Pop, swelling or bruising', checkin.red_flag ? 'Yes' : 'No'],
     ...RATINGS.map((key): [string, string] => [titleCase(key), `${checkin[key]} of 5`]),
-    ['Score', `${checkin.score} of 28`],
+    ['Strain score', `${checkin.score} of 28`],
     ['Finger test', checkin.test_kind ? `${checkin.test_value} ${UNIT[checkin.test_kind]}` : 'Skipped'],
   ];
   return (
